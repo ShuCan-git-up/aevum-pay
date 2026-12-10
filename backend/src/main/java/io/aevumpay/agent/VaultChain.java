@@ -96,6 +96,12 @@ public class VaultChain {
         return word(call(vault, fn("merchantAllowed", new Address(a), new Address(merchant))), 0).signum() != 0;
     }
 
+    /** Native tQDAY balance (wei) of the agent key; null when no agent key is configured. */
+    public BigInteger agentNativeBalance() throws Exception {
+        if (agent == null) return null;
+        return web3j.ethGetBalance(agent.getAddress(), DefaultBlockParameterName.LATEST).send().getBalance();
+    }
+
     public String owner(String vault) throws Exception {
         return address(call(vault, fn("owner")), 0);
     }

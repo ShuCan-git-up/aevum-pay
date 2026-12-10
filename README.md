@@ -213,6 +213,33 @@ flowchart LR
 - Owner-only instructions: the API only spends when the request carries a `personal_sign` from the vault's on-chain owner (valid 12 h). Dry runs need no signature and send nothing. 只有金库主人签名的指令才会真的付款；dry run 不需要签名、也不发交易。
 - Secrets: `AGENT_PRIVATE_KEY` and `AI_API_KEY` live only in the server `.env`; they are never logged or returned. 私钥和 AI key 只在服务器 `.env` 里，不写日志、不返回。
 
+**Rate limits & gas protection / 限流与 gas 保护**
+
+One platform agent key (`AGENT_PRIVATE_KEY`, demo `0x337b…cdFA`) signs `agentPay` for every vault and pays the gas in tQDAY. Owners authorize each real payment with a signature, but a script could still spam the API to burn the agent key's gas or the DeepSeek budget. The backend therefore adds in-memory limits (no new infrastructure; counters reset on restart). A refusal returns **HTTP 429** with `{"error", "message", "retryAfterSeconds"}` and a `Retry-After` header, and the `/agent` page shows it in an amber result box.
+
+| Check | Default | Scope | When it runs |
+| --- | --- | --- | --- |
+| Per-IP, `POST /agent/run` (LLM parse, dry run or real) | 20 / minute | client IP | in a servlet filter, before the controller, the LLM and any chain call |
+| Per-IP, read-only agent endpoints (`config`, `vault`, `vaults`, `payments`, `auth-message`) | 120 / minute | client IP | same filter; higher because the `/agent` page polls the vault and payments every 6 s |
+| Per-vault real `agentPay` sends | 10 / hour | vault | after the owner signature is verified, before the LLM and the transaction |
+| Global real `agentPay` sends from the shared agent key | 60 / hour | all vaults | same point |
+| Gas floor | 0.005 tQDAY | agent key native balance | same point; refuses real sends when the agent key holds less |
+
+Only runs that actually broadcast a transaction keep a slot in the hourly send windows; a run refused by policy or simulation gives its slot back. The client IP is the last `X-Forwarded-For` entry, which Caddy (the only ingress) appends, so a client cannot pick its own bucket with a fake header. IPv6 clients are grouped by /64.
+
+| Variable | Default |
+| --- | --- |
+| `AGENT_RATE_LIMIT_ENABLED` | `true` |
+| `AGENT_IP_RUN_PER_MINUTE` | `20` (0 = off) |
+| `AGENT_IP_READ_PER_MINUTE` | `120` (0 = off) |
+| `AGENT_VAULT_SENDS_PER_HOUR` | `10` (0 = off) |
+| `AGENT_GLOBAL_SENDS_PER_HOUR` | `60` (0 = off) |
+| `AGENT_MIN_GAS_BALANCE` | `0.005` tQDAY (0 = off) |
+
+*Gas model and roadmap.* Today the platform pays gas for every agent payment, so the limits above cap how fast the shared key can be drained. Planned options: (1) **per-user agent keys**, each funded by its owner, so each user pays their own gas; (2) an **ERC-4337 paymaster** that sponsors gas under policy; (3) a small **tUSD8 fee** deducted from the vault per agent payment to reimburse the platform's gas.
+
+一台平台代理钥匙为所有金库签 `agentPay` 并支付 tQDAY gas。后端新增内存限流：每个 IP 每分钟 `POST /agent/run` 最多 20 次、只读接口最多 120 次；每个金库每小时真实付款最多 10 次；共享代理钥匙全局每小时最多 60 次；代理钥匙 tQDAY 低于 0.005 时拒绝真实付款。超限返回 HTTP 429 和可读的 JSON 提示，页面用琥珀色提示框显示；限流发生在调用 LLM 和发交易之前。后续方案：每用户一把代理钥匙、ERC-4337 Paymaster、或从金库扣少量 tUSD8 手续费。
+
 **API**
 
 ```bash

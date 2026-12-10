@@ -279,6 +279,12 @@ async function run(dryRun) {
     const r = await fetch("/api/v1/public/agent/run", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
     const out = await r.json();
     if (r.status === 401) sessionStorage.removeItem("aevum.auth." + st.vault);
+    if (r.status === 429) {
+      // Rate limit / gas protection: nothing was parsed by the AI and no transaction was sent.
+      $("result").className = "result warn";
+      $("result").textContent = "⏳ " + (out.message || "Too many requests. Please try again later.");
+      return;
+    }
     if (!r.ok) throw new Error(out.message || "Agent request failed");
     $("result").className = "result " + ({ paid: "ok", planned: "info", submitted: "info" }[out.outcome] || "bad");
     $("result").textContent = out.summary;

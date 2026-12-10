@@ -21,9 +21,11 @@ public class AgentController {
     private final VaultChain vaults;
     private final AgentPaymentRepository payments;
     private final AgentVaultRepository created;
+    private final AgentRateLimiter limiter;
 
     public AgentController(AgentProperties props, AevumProperties chain, AgentService agent, VaultChain vaults,
-            AgentPaymentRepository payments, AgentVaultRepository created) {
+            AgentPaymentRepository payments, AgentVaultRepository created, AgentRateLimiter limiter) {
+        this.limiter = limiter;
         this.created = created;
         this.props = props;
         this.chain = chain;
@@ -133,7 +135,40 @@ public class AgentController {
                 throw ApiException.unauthorized("Only the vault owner " + owner + " can instruct this agent (signed by " + signer + ")");
             }
         }
-        return agent.run(req.instruction(), v, dry);
+        AgentRateLimiter.SendReservation reservation = null;
+        if (!dry) {
+            AgentRateLimiter.SendCheck c = limiter.reserveSend(v);
+            if (c.refusal() != null) throw tooMany(c.refusal());
+            reservation = c.reservation();
+            AgentRateLimiter.Refusal lowGas = gasFloor();
+            if (lowGas != null) {
+                limiter.releaseSend(reservation);
+                throw tooMany(lowGas);
+            }
+        }
+        AgentService.RunResult result;
+        try {
+            result = agent.run(req.instruction(), v, dry);
+        } catch (RuntimeException e) {
+            limiter.releaseSend(reservation);
+            throw e;
+        }
+        // Only a transaction that was actually sent keeps its slot in the per-vault / global hourly windows.
+        if (result.txHash() == null) limiter.releaseSend(reservation);
+        return result;
+    }
+
+    private AgentRateLimiter.Refusal gasFloor() {
+        if (!vaults.canSend()) return null; // sending is disabled anyway; AgentService reports it
+        try {
+            return limiter.checkGasFloor(vaults.agentNativeBalance());
+        } catch (Exception e) {
+            return null; // RPC hiccup: do not block; the send itself will fail clearly if gas is missing
+        }
+    }
+
+    private static RateLimitedException tooMany(AgentRateLimiter.Refusal r) {
+        return new RateLimitedException(r.code(), r.message(), r.retryAfterSeconds());
     }
 
     private static String addr(String a) {

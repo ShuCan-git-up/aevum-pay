@@ -1,5 +1,6 @@
 package io.aevumpay.agent;
 
+import java.math.BigDecimal;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /** Agent payments. Secrets (agent key, AI key) come from env only and are never logged. */
@@ -20,6 +21,32 @@ public class AgentProperties {
     private int aiTimeoutMs = 20_000;
     /** How long an owner's console authorization signature stays valid. */
     private long authMaxAgeSeconds = 12 * 3600L;
+
+    // ---- Rate limits & gas protection (in-memory). 0 disables an individual limit.
+    private boolean rateLimitEnabled = true;
+    /** Per client IP, POST /agent/run (LLM parse), per minute. */
+    private int ipRunPerMinute = 20;
+    /** Per client IP, read-only agent endpoints (the /agent page polls vault + payments every 6 s), per minute. */
+    private int ipReadPerMinute = 120;
+    /** Per vault, real agentPay sends per hour. */
+    private int vaultSendsPerHour = 10;
+    /** All vaults together, real agentPay sends from the shared agent key per hour. */
+    private int globalSendsPerHour = 60;
+    /** Refuse real agentPay when the agent key holds less native tQDAY than this. */
+    private BigDecimal minAgentGasBalance = new BigDecimal("0.005");
+
+    public boolean isRateLimitEnabled() { return rateLimitEnabled; }
+    public void setRateLimitEnabled(boolean v) { this.rateLimitEnabled = v; }
+    public int getIpRunPerMinute() { return ipRunPerMinute; }
+    public void setIpRunPerMinute(int v) { this.ipRunPerMinute = v; }
+    public int getIpReadPerMinute() { return ipReadPerMinute; }
+    public void setIpReadPerMinute(int v) { this.ipReadPerMinute = v; }
+    public int getVaultSendsPerHour() { return vaultSendsPerHour; }
+    public void setVaultSendsPerHour(int v) { this.vaultSendsPerHour = v; }
+    public int getGlobalSendsPerHour() { return globalSendsPerHour; }
+    public void setGlobalSendsPerHour(int v) { this.globalSendsPerHour = v; }
+    public BigDecimal getMinAgentGasBalance() { return minAgentGasBalance; }
+    public void setMinAgentGasBalance(BigDecimal v) { this.minAgentGasBalance = v; }
 
     public boolean aiConfigured() {
         return aiApiKey != null && !aiApiKey.isBlank();
