@@ -46,6 +46,10 @@
 
       <section class="card">
         <h2>Vault</h2>
+        <div class="row" id="my-vaults-row" style="margin-bottom:8px" hidden>
+          <label for="my-vaults" style="margin:0">My vaults</label>
+          <select id="my-vaults" class="grow"></select>
+        </div>
         <div class="row" style="margin-bottom:8px">
           <input id="vault" type="text" class="grow" placeholder="Vault address 0x…" spellcheck="false" />
           <button id="load" class="secondary" type="button">Load</button>
@@ -94,8 +98,8 @@
           </div>
         </div>
         <details style="margin-top:14px">
-          <summary class="hint" style="cursor:pointer">Create a new vault for my wallet</summary>
-          <p class="hint">Deploys an AgentVault owned by your connected wallet through the factory, with the agent key and limits above. Fund it afterwards.</p>
+          <summary class="hint" style="cursor:pointer"><strong>Create my own vault</strong> — any wallet, you are the owner and pay the gas</summary>
+          <p class="hint">Deploys an AgentVault owned by your connected wallet through AgentVaultFactory, authorizing the platform agent key above with your caps and (if filled in) one allowlisted merchant. Fund it afterwards with Approve + deposit.</p>
           <div class="actions"><button id="create" class="secondary" type="button">Create vault</button></div>
         </details>
         <p class="mono tx-line" id="tx"></p>

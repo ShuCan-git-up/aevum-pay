@@ -75,6 +75,25 @@ async function onConnect() {
   $("account").textContent = st.session.address;
   $("connect").textContent = "Connected";
   renderOwner();
+  await loadMyVaults();
+}
+
+async function loadMyVaults(select) {
+  if (!st.session) return;
+  const list = await (await fetch("/api/v1/public/agent/vaults?owner=" + st.session.address)).json();
+  const sel = $("my-vaults");
+  $("my-vaults-row").hidden = !list.length;
+  sel.replaceChildren(...list.map((v) => {
+    const o = document.createElement("option");
+    o.value = v.vault; o.textContent = v.vault + (v.source === "demo" ? " (demo)" : "");
+    return o;
+  }));
+  sel.onchange = () => { $("vault").value = sel.value; loadVault().catch((e) => banner(e.message, "error")); };
+  const target = select || (st.info && st.info.owner.toLowerCase() === st.session.address.toLowerCase() ? st.vault : null);
+  if (target && list.some((v) => v.vault === target.toLowerCase())) sel.value = target.toLowerCase();
+  else if (list.length && (!st.info || st.info.owner.toLowerCase() !== st.session.address.toLowerCase())) {
+    sel.value = list[0].vault; $("vault").value = list[0].vault; await loadVault();
+  }
 }
 
 async function loadVault(quiet) {
@@ -192,6 +211,7 @@ async function onCreate() {
   $("vault").value = ev.args.vault;
   banner("Vault created: " + ev.args.vault + ". Deposit tUSD8 to fund it.", "ok");
   await loadVault();
+  setTimeout(() => loadMyVaults(ev.args.vault).catch(() => {}), 8000);
 }
 
 async function ownerAuth() {

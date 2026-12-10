@@ -198,6 +198,8 @@ flowchart LR
   IP -- InvoicePaid --> IDX
 ```
 
+**Your own vault / 自己的金库.** Any wallet can press *Create my own vault* on `/agent`: `AgentVaultFactory.createVault` deploys an AgentVault with the caller as owner (they pay the gas) and authorizes the platform agent key with their own caps and allowlist. One agent key on the server serves every vault; each request names the vault, and only that vault's owner can instruct it. 任何钱包都能在 `/agent` 页点「Create my own vault」，通过工厂合约部署自己的金库（自己是 owner、自己付 gas），并给平台代理授权自己的额度和白名单。服务器上只有一把代理钥匙，指令指定哪个金库就从哪个金库付，且只认该金库主人的签名。
+
 **Payer rule / 付款人规则.** `InvoicePayment.pay` checks `payer == msg.sender`, and for agent payments `msg.sender` is the vault. An invoice the agent should pay must therefore name the **vault address** as payer, or be open (payer empty; the first payment then locks it to the vault). 代理付款时 `msg.sender` 是金库合约，所以发票的「指定付款人」要填**金库地址**，或者留空（第一笔付款后锁定为金库）。
 
 **Security model / 安全模型**
@@ -223,7 +225,7 @@ curl -s https://pay.43-167-176-164.sslip.io/api/v1/public/agent/run \
 #   POST /api/v1/public/agent/run {"vault","instruction","authMessage","authSignature"}
 ```
 
-The response is `{outcome: paid|refused|planned|error, summary, intent, invoiceId, txHash, explorerUrl, steps[]}` where `steps` is the trace: parsed intent (and which parser) → candidate invoices → policy check (each rule) → on-chain simulation → submitted → confirmed. Other endpoints: `GET /api/v1/public/agent/config`, `GET /api/v1/public/agent/vault?address=`, `GET /api/v1/public/agent/payments?vault=` (indexed `AgentPaid`).
+The response is `{outcome: paid|refused|planned|error, summary, intent, invoiceId, txHash, explorerUrl, steps[]}` where `steps` is the trace: parsed intent (and which parser) → candidate invoices → policy check (each rule) → on-chain simulation → submitted → confirmed. Other endpoints: `GET /api/v1/public/agent/config`, `GET /api/v1/public/agent/vaults?owner=` (vaults from indexed `VaultCreated` of the configured factory, plus the demo vault), `GET /api/v1/public/agent/vault?address=`, `GET /api/v1/public/agent/payments?vault=` (indexed `AgentPaid`).
 
 **Env vars / 环境变量**
 
@@ -289,7 +291,7 @@ Verify by concatenating the `t` header value, a `.`, and the raw body, then comp
   商家后台：连接钱包、开票、复制支付链接、二维码、授权操作员、注册 API、退款。连接地址是合约 owner 时还可以暂停和设置手续费。
 - `/pay/{id}` pay page: balance, approve the exact amount, pay, and decode errors (expired, wrong payer, overpay, user rejected the signature).
   付款页：余额、授权本次金额、支付、错误解码。
-- `/agent` AI agent console: vault setup (create, fund, limits, keys, allowlist, pause, withdraw), instruction box, live trace, spent-today vs daily cap.
+- `/agent` AI agent console: lists your own vaults (indexed `VaultCreated`), vault setup (create via factory, fund, limits, keys, allowlist, pause, withdraw), instruction box, live trace, spent-today vs daily cap.
   AI 代理控制台：金库设置、指令输入、实时执行过程、今日已花/每日上限。
 - `/receipt/{id}` receipt: fields, explorer link, and how to re-check the contract yourself.
   收据：字段、交易链接、如何自己到浏览器核对。

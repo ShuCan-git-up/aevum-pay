@@ -84,10 +84,10 @@ for _ in $(seq 1 60); do
 done
 
 echo "== agent flow =="
-python3 - "$APP_PORT" "$MERCHANT_KEY" "$OWNER_KEY" "$VAULT" "$CONTRACT" "$TOKEN" "$RPC" "$MERCHANT" "$AGENT_KEY" << 'PY'
+python3 - "$APP_PORT" "$MERCHANT_KEY" "$OWNER_KEY" "$VAULT" "$CONTRACT" "$TOKEN" "$RPC" "$MERCHANT" "$AGENT_KEY" "$FACTORY" "$AGENT" << 'PY'
 import json, subprocess, sys, time, urllib.request, urllib.error
 from datetime import datetime, timedelta, timezone
-port, mkey, okey, vault, contract, token, rpc, merchant, akey = sys.argv[1:]
+port, mkey, okey, vault, contract, token, rpc, merchant, akey, factory, agent = sys.argv[1:]
 base = f"http://127.0.0.1:{port}"
 
 def call(method, path, body=None, headers=None, ok=(200,)):
@@ -110,8 +110,8 @@ _, reg = call("POST", "/api/v1/merchants", {"name": "Acme", "walletAddress": add
 api = {"X-Api-Key": reg["apiKey"]}
 due = (datetime.now(timezone.utc) + timedelta(days=3)).strftime("%Y-%m-%dT%H:%M:%SZ")
 
-def invoice(order, amount):
-    s, body = call("POST", "/api/v1/invoices", {"orderId": order, "amount": str(amount), "dueAt": due, "allowPartial": False, "payer": vault},
+def invoice(order, amount, payer=None):
+    s, body = call("POST", "/api/v1/invoices", {"orderId": order, "amount": str(amount), "dueAt": due, "allowPartial": False, "payer": payer or vault},
                    {**api, "Idempotency-Key": order})
     assert 200 <= s < 300, body
     return body["chainInvoiceId"]
@@ -168,6 +168,36 @@ print("on-chain refusal ok:", (out.stderr.strip().splitlines() or ["reverted"])[
 s, r = call("POST", "/api/v1/public/agent/run", {"instruction": f"pay invoice #{inv2} up to 30", "vault": vault, "dryRun": True})
 assert s == 200 and r["outcome"] == "refused", r
 assert call("GET", f"/api/v1/public/invoices/{inv2}")[1]["status"] == "PENDING"
+
+# ---- any user creates their own vault through the factory, authorizes the platform agent, funds it
+ukey = "0x47e179ec197488593b187f80a00eb0da91f1b9d0b13f8733639f19c30a34926a"  # Anvil #4
+user = subprocess.check_output(["cast", "wallet", "address", "--private-key", ukey], text=True).strip()
+def send(*args, key=ukey):
+    out = subprocess.check_output(["cast", "send", *args, "--private-key", key, "--rpc-url", rpc, "--json"], text=True)
+    return json.loads(out)
+send(token, "mint(address,uint256)", user, "100000000")
+exp = str(int(time.time()) + 7 * 86400)
+rc = send(factory, "createVault(address,uint128,uint128,uint64,bool,address[])", agent, "10000000", "30000000", exp, "true", "[]")
+topic = "0x" + subprocess.check_output(["cast", "keccak", "VaultCreated(address,address)"], text=True).strip()[2:]
+vlog = [l for l in rc["logs"] if l["topics"][0].lower() == topic.lower()][0]
+vault2 = "0x" + vlog["topics"][2][-40:]
+send(token, "approve(address,uint256)", vault2, "20000000")
+send(vault2, "deposit(uint256)", "20000000")
+for _ in range(40):
+    mine = call("GET", "/api/v1/public/agent/vaults?owner=" + user)[1]
+    if mine: break
+    time.sleep(0.5)
+assert mine and mine[0]["vault"] == vault2.lower() and mine[0]["source"] == "factory", mine
+inv3 = invoice("AGENT-3", 5_000_000, vault2)
+wait_indexed(inv3)
+msg2 = call("GET", "/api/v1/public/agent/auth-message?vault=" + vault2)[1]["message"]
+# the first owner cannot instruct the agent on someone else's vault
+s, b = call("POST", "/api/v1/public/agent/run", {"instruction": f"pay invoice #{inv3}", "vault": vault2, "authMessage": msg2, "authSignature": sign(okey, msg2)})
+assert s == 401, (s, b)
+s, r = call("POST", "/api/v1/public/agent/run", {"instruction": f"pay Acme up to 10", "vault": vault2, "authMessage": msg2, "authSignature": sign(ukey, msg2)})
+assert s == 200 and r["outcome"] == "paid" and r["invoiceId"] == inv3, json.dumps(r, ensure_ascii=False)[:800]
+wait_indexed(inv3, "PAID")
+print("factory vault", vault2, "paid invoice", inv3, r["txHash"])
 print("e2e-agent ok")
 PY
 

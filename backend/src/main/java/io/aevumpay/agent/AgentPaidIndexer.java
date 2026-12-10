@@ -43,14 +43,21 @@ public class AgentPaidIndexer {
             TypeReference.create(Bytes32.class)));
     static final String TOPIC = EventEncoder.encode(AGENT_PAID).toLowerCase(Locale.ROOT);
 
+    @SuppressWarnings({"rawtypes", "unchecked"})
+    static final Event VAULT_CREATED = new Event("VaultCreated", (List) List.of(
+            TypeReference.create(Address.class, true), TypeReference.create(Address.class, true)));
+    static final String CREATED_TOPIC = EventEncoder.encode(VAULT_CREATED).toLowerCase(Locale.ROOT);
+
     private final Web3j web3j;
     private final AevumProperties chain;
     private final AgentProperties props;
     private final SyncCursorRepository cursors;
     private final AgentPaymentRepository payments;
+    private final AgentVaultRepository vaults;
 
     public AgentPaidIndexer(Web3j web3j, AevumProperties chain, AgentProperties props, SyncCursorRepository cursors,
-            AgentPaymentRepository payments) {
+            AgentPaymentRepository payments, AgentVaultRepository vaults) {
+        this.vaults = vaults;
         this.web3j = web3j;
         this.chain = chain;
         this.props = props;
@@ -87,18 +94,21 @@ public class AgentPaidIndexer {
         long to = Math.min(from + Math.max(chain.getLogBatchBlocks(), 1) - 1L, safe);
         EthFilter filter = new EthFilter(DefaultBlockParameter.valueOf(BigInteger.valueOf(from)),
                 DefaultBlockParameter.valueOf(BigInteger.valueOf(to)), List.of());
-        filter.addSingleTopic(TOPIC);
+        filter.addOptionalTopics(TOPIC, CREATED_TOPIC);
         EthLog res = web3j.ethGetLogs(filter).send();
         if (res.hasError()) throw new IllegalStateException(res.getError().getMessage());
         int n = 0;
         if (res.getLogs() != null) {
             for (EthLog.LogResult<?> r : res.getLogs()) {
-                if (r.get() instanceof Log l && !l.isRemoved() && save(l)) n++;
+                if (r.get() instanceof Log l && !l.isRemoved()) {
+                    String t0 = l.getTopics() == null || l.getTopics().isEmpty() ? "" : l.getTopics().get(0).toLowerCase(Locale.ROOT);
+                    if (CREATED_TOPIC.equals(t0) ? saveVault(l) : save(l)) n++;
+                }
             }
         }
         cursor.setLastBlock(to);
         cursors.save(cursor);
-        if (n > 0) log.info("indexed {} AgentPaid in blocks {}-{}", n, from, to);
+        if (n > 0) log.info("indexed {} AgentPaid/VaultCreated in blocks {}-{}", n, from, to);
         return to < safe;
     }
 
@@ -119,6 +129,22 @@ public class AgentPaidIndexer {
         e.setLogIndex(idx);
         e.setBlockNumber(l.getBlockNumber().longValue());
         payments.save(e);
+        return true;
+    }
+
+    /** Only trust VaultCreated from the configured factory; anyone can emit a look-alike event. */
+    boolean saveVault(Log l) {
+        String factory = props.getFactoryAddress();
+        if (factory.isBlank() || !factory.equalsIgnoreCase(l.getAddress()) || l.getTopics().size() < 3) return false;
+        String vault = topicAddress(l.getTopics().get(2));
+        if (vaults.existsByVault(vault)) return false;
+        AgentVaultEntity e = new AgentVaultEntity();
+        e.setVault(vault);
+        e.setOwner(topicAddress(l.getTopics().get(1)));
+        e.setFactory(factory.toLowerCase(Locale.ROOT));
+        e.setTxHash(l.getTransactionHash().toLowerCase(Locale.ROOT));
+        e.setBlockNumber(l.getBlockNumber().longValue());
+        vaults.save(e);
         return true;
     }
 

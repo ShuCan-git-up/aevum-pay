@@ -140,8 +140,9 @@ public class AgentService {
             row.put("eligible", why == null);
             if (why != null) row.put("skip", why);
             listed.add(row);
-            if (why == null && pick == null) {
-                pick = i;
+            boolean fits = max == null || remaining.compareTo(max) <= 0;
+            if (why == null && (pick == null || (fits && max != null && pick.getAmount().subtract(pick.getPaidAmount()).compareTo(max) > 0))) {
+                pick = i; // first eligible invoice, preferring one that fits the instruction's max
             } else if (why != null && skipReason == null) {
                 skipReason = "#" + i.getChainInvoiceId() + " " + why;
             }

@@ -20,9 +20,11 @@ public class AgentController {
     private final AgentService agent;
     private final VaultChain vaults;
     private final AgentPaymentRepository payments;
+    private final AgentVaultRepository created;
 
     public AgentController(AgentProperties props, AevumProperties chain, AgentService agent, VaultChain vaults,
-            AgentPaymentRepository payments) {
+            AgentPaymentRepository payments, AgentVaultRepository created) {
+        this.created = created;
         this.props = props;
         this.chain = chain;
         this.agent = agent;
@@ -40,6 +42,7 @@ public class AgentController {
         m.put("canSend", vaults.canSend());
         m.put("authMaxAgeSeconds", props.getAuthMaxAgeSeconds());
         m.put("explorerUrl", chain.getExplorerUrl());
+        m.put("vaultsCreated", created.count());
         return m;
     }
 
@@ -71,6 +74,25 @@ public class AgentController {
         } catch (Exception e) {
             throw ApiException.badRequest("not_a_vault", "Could not read vault " + v + ": " + e.getMessage());
         }
+    }
+
+    /** Vaults owned by `owner`: factory-created ones (indexed VaultCreated) plus the demo vault if it is theirs. */
+    @GetMapping("/api/v1/public/agent/vaults")
+    public List<Map<String, Object>> vaults(@RequestParam String owner) {
+        String o = addr(owner);
+        List<Map<String, Object>> out = new java.util.ArrayList<>();
+        for (AgentVaultEntity e : created.findByOwnerOrderByBlockNumberDesc(o)) {
+            out.add(Map.of("vault", e.getVault(), "source", "factory", "txHash", e.getTxHash(), "blockNumber", e.getBlockNumber()));
+        }
+        String demo = props.getVaultAddress();
+        if (!demo.isBlank()) {
+            try {
+                if (vaults.owner(demo).equalsIgnoreCase(o)) out.add(Map.of("vault", demo.toLowerCase(Locale.ROOT), "source", "demo"));
+            } catch (Exception ignored) {
+                // demo vault unreadable; skip
+            }
+        }
+        return out;
     }
 
     @GetMapping("/api/v1/public/agent/payments")
