@@ -11,6 +11,11 @@ public class PageController {
         return "forward:/pay.html";
     }
 
+    @GetMapping({"/agent", "/agent/"})
+    public String agent() {
+        return "forward:/agent.html";
+    }
+
     @GetMapping("/receipt/{id}")
     public String receipt() {
         return "forward:/receipt.html";

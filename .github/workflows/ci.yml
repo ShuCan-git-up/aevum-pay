@@ -59,3 +59,5 @@ jobs:
           fi
       - name: Anvil end to end
         run: bash scripts/e2e.sh
+      - name: Anvil end to end (agent payments)
+        run: bash scripts/e2e-agent.sh

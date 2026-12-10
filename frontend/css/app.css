@@ -130,3 +130,48 @@ footer.note { color: var(--muted); font-size: 12px; padding: 8px 0 28px; }
   .amount { font-size: 42px; }
   header.top { align-items: flex-start; flex-direction: column; }
 }
+
+/* Agent page */
+textarea {
+  width: 100%; border: 1px solid var(--line); background: #fff; border-radius: 12px;
+  padding: 10px 12px; color: var(--ink); font: inherit; resize: vertical;
+}
+.grow { flex: 1; min-width: 0; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; }
+button.chip {
+  background: var(--green-ink); color: var(--green); border-radius: 999px;
+  padding: 4px 10px; font-size: 12px; font-weight: 600;
+}
+button.danger { color: var(--red); }
+.card h3 { font-size: 15px; margin: 18px 0 2px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.vault-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 18px; }
+.vault-stats div { display: flex; flex-direction: column; }
+.vault-stats .hint { margin: 0; }
+.vault-stats strong { font-size: 18px; }
+strong.good { color: var(--green); }
+strong.bad { color: var(--red); }
+.meter { height: 10px; background: #efe8db; border-radius: 999px; overflow: hidden; }
+.meter div { height: 100%; width: 0; background: var(--green); transition: width .4s; }
+.meter div.warn { background: var(--amber); }
+.meter div.full { background: var(--red); }
+#owner-panel.locked { opacity: .55; }
+.result { margin-top: 14px; padding: 10px 12px; border-radius: 12px; font-weight: 650; }
+.result.ok { background: var(--green-ink); color: #0b4d3e; }
+.result.bad { background: var(--red-bg); color: var(--red); }
+.result.info { background: var(--blue-bg); color: var(--blue); }
+ol.trace { list-style: none; padding: 0; margin: 12px 0 0; }
+.step { border-left: 2px solid var(--line); padding: 2px 0 12px 16px; position: relative; }
+.step-head { display: flex; gap: 8px; align-items: center; }
+.step .dot {
+  position: absolute; left: -11px; width: 20px; height: 20px; border-radius: 50%;
+  display: grid; place-items: center; font-size: 11px; color: #fff; background: var(--muted);
+}
+.step.ok .dot { background: var(--green); }
+.step.fail .dot { background: var(--red); }
+.step-detail { color: var(--muted); font-size: 13px; margin-top: 2px; overflow-wrap: anywhere; }
+ul.rules { margin: 6px 0 0; padding-left: 0; list-style: none; font-size: 12.5px; }
+ul.rules li { padding: 1px 0; }
+ul.rules li.ok { color: var(--green); }
+ul.rules li.fail { color: var(--red); font-weight: 650; }
+@media (max-width: 800px) { .two, .vault-stats { grid-template-columns: 1fr; } }

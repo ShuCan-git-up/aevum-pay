@@ -165,6 +165,82 @@ cd backend && mvn test
 
 ---
 
+## Agent payments / AI 代理支付
+
+An AI agent can pay Aevum Pay invoices for you from an **AgentVault**, inside limits enforced on-chain. You deposit tUSD8 into your vault and give the agent a scoped **session key**: a per-payment cap, a daily cap (per UTC day), a merchant allowlist (or allow-all), and an expiry. You type an instruction such as `pay low gas Shop's invoice up to 20 tUSD8` or `帮我付掉 low gas Shop 20 以内的发票`; the agent parses it (LLM, with a rule-based fallback), finds the open invoice, checks your rules, simulates, signs `agentPay` with its own key, and shows every step with explorer links. `InvoicePayment` is unchanged.
+
+AI 代理可以从你的 **AgentVault（代理金库）** 里替你付发票，额度由链上合约强制执行。你往金库存 tUSD8，给代理一把受限的**会话密钥**：单笔上限、每日上限（按 UTC 日）、商户白名单（或全部允许）、到期时间。你用一句中文或英文下指令，代理解析意图（优先 LLM，失败自动退回规则解析），找到待付发票，先在链下核对规则并模拟，再用自己的密钥签 `agentPay`，每一步都带浏览器链接。原有 `InvoicePayment` 合约没有改动。
+
+Live page / 页面: https://pay.43-167-176-164.sslip.io/agent
+
+| Item | Value |
+| --- | --- |
+| AgentVaultFactory | [`0xd75723952bC6903F0Edd7F291a3B22D28dB46E76`](https://explorer-test.qday.info/address/0xd75723952bC6903F0Edd7F291a3B22D28dB46E76) (verified) |
+| Demo AgentVault | [`0xcB8108fD23983C894EfD6F636503EC60bC584150`](https://explorer-test.qday.info/address/0xcB8108fD23983C894EfD6F636503EC60bC584150) (verified) |
+| Demo vault owner | `0x65b55f8a662a1a44a29c58b0b0e2275fe7a58cc8` |
+| Demo agent key | `0x337bF40b0a498911e2d6Ad219D29cca028f7cdFA` |
+| Demo limits | 20 tUSD8 per payment · 50 tUSD8 per UTC day · allowlist: low gas Shop · expires 30 days after deploy |
+| Deploy block | 5329751 |
+
+```mermaid
+flowchart LR
+  O[Vault owner wallet] -- deposit / setAgent / setMerchant / pause / withdraw --> V[(AgentVault)]
+  O -- signs one-time console authorization --> UI[/agent page/]
+  UI -- instruction + owner signature --> API[Spring Boot AgentService]
+  API -- parse --> LLM{{OpenAI-compatible LLM<br/>DeepSeek / Qwen}}
+  API -. fallback .-> R[Rule-based parser]
+  API -- open invoices --> DB[(Postgres index)]
+  API -- policyOf / spentToday / getInvoice / eth_call --> V
+  API -- agentPay(id, amount, memoHash)<br/>signed by agent session key --> V
+  V -- forceApprove(amount) → pay → approve(0) --> IP[(InvoicePayment)]
+  IP -- transferFrom vault → merchant --> M[Merchant]
+  V -- AgentPaid --> IDX[Indexer]
+  IP -- InvoicePaid --> IDX
+```
+
+**Payer rule / 付款人规则.** `InvoicePayment.pay` checks `payer == msg.sender`, and for agent payments `msg.sender` is the vault. An invoice the agent should pay must therefore name the **vault address** as payer, or be open (payer empty; the first payment then locks it to the vault). 代理付款时 `msg.sender` 是金库合约，所以发票的「指定付款人」要填**金库地址**，或者留空（第一笔付款后锁定为金库）。
+
+**Security model / 安全模型**
+
+- Scoped key: the agent key can only call `agentPay`. It cannot withdraw, change limits, add keys or unpause. 受限密钥：只能调 `agentPay`，不能提现、改额度、加钥匙或解除暂停。
+- Caps: per-payment and per-UTC-day caps are checked in the contract before any transfer; the off-chain check only explains refusals early. 单笔和每日上限由合约在转账前校验；链下检查只是提前解释拒绝原因。
+- Allowlist: merchants must be allowlisted per agent unless the owner sets allow-all. 商户白名单（可选全部允许）。
+- Expiry and revoke: each key has an expiry; the owner can `revokeAgent` at any time. 到期和吊销。
+- Pause: `pause()` stops agent payments immediately; `withdraw` still works while paused, so funds are never trapped. 暂停后代理立即停止付款，但主人仍可随时提现。
+- Exact allowance: the vault approves exactly the invoice amount to InvoicePayment, pays, then resets the allowance to 0 (SafeERC20 `forceApprove`, `ReentrancyGuard`, checks-effects-interactions). 精确授权、付完清零，防重入。
+- Owner-only instructions: the API only spends when the request carries a `personal_sign` from the vault's on-chain owner (valid 12 h). Dry runs need no signature and send nothing. 只有金库主人签名的指令才会真的付款；dry run 不需要签名、也不发交易。
+- Secrets: `AGENT_PRIVATE_KEY` and `AI_API_KEY` live only in the server `.env`; they are never logged or returned. 私钥和 AI key 只在服务器 `.env` 里，不写日志、不返回。
+
+**API**
+
+```bash
+# plan only (no signature, no transaction)
+curl -s https://pay.43-167-176-164.sslip.io/api/v1/public/agent/run \
+  -H 'Content-Type: application/json' \
+  -d '{"vault":"0xcB8108fD23983C894EfD6F636503EC60bC584150","instruction":"帮我付掉 low gas Shop 20 以内的发票","dryRun":true}'
+
+# real payment: GET /api/v1/public/agent/auth-message?vault=0x… , personal_sign it with the owner wallet, then
+#   POST /api/v1/public/agent/run {"vault","instruction","authMessage","authSignature"}
+```
+
+The response is `{outcome: paid|refused|planned|error, summary, intent, invoiceId, txHash, explorerUrl, steps[]}` where `steps` is the trace: parsed intent (and which parser) → candidate invoices → policy check (each rule) → on-chain simulation → submitted → confirmed. Other endpoints: `GET /api/v1/public/agent/config`, `GET /api/v1/public/agent/vault?address=`, `GET /api/v1/public/agent/payments?vault=` (indexed `AgentPaid`).
+
+**Env vars / 环境变量**
+
+| Variable | Purpose / 作用 |
+| --- | --- |
+| `AGENT_VAULT_ADDRESS` | Vault the `/agent` page opens by default / 默认金库 |
+| `AGENT_FACTORY_ADDRESS` | AgentVaultFactory for "Create vault" / 工厂合约 |
+| `AGENT_PRIVATE_KEY` | Agent session key (needs a little tQDAY for gas) / 代理会话密钥 |
+| `AGENT_START_BLOCK` | First block to index `AgentPaid` / 索引起点 |
+| `AI_API_KEY` | OpenAI-compatible key; empty → rule-based parser / 为空则用规则解析 |
+| `AI_BASE_URL` | e.g. `https://api.deepseek.com` or `https://dashscope.aliyuncs.com/compatible-mode/v1` |
+| `AI_MODEL` | e.g. `deepseek-chat`, `qwen-plus` |
+
+**Tests / 测试:** `forge test` (AgentVault unit, fuzz, reentrancy and negative cases), `mvn test` (parser fallback, LLM client, policy check, owner signature, error decoding), `bash scripts/e2e-agent.sh` (Anvil: deploy → fund vault → agent pays → invoice Paid → over-cap refused by API and by the contract).
+
+Deploy / 部署: `forge script script/DeployAgent.s.sol --rpc-url aevum_testnet --broadcast` with `DEPLOYER_PRIVATE_KEY`, `INVOICE_PAYMENT`, and optionally `VAULT_OWNER AGENT_ADDRESS MAX_PER_PAYMENT DAILY_CAP EXPIRY_DAYS ALLOW_MERCHANT` for a ready demo vault.
+
 ## HTTP API
 
 Merchant endpoints require `X-Api-Key`. Registration signs the message from `/api/v1/auth/nonce` with `personal_sign`.
@@ -213,6 +289,8 @@ Verify by concatenating the `t` header value, a `.`, and the raw body, then comp
   商家后台：连接钱包、开票、复制支付链接、二维码、授权操作员、注册 API、退款。连接地址是合约 owner 时还可以暂停和设置手续费。
 - `/pay/{id}` pay page: balance, approve the exact amount, pay, and decode errors (expired, wrong payer, overpay, user rejected the signature).
   付款页：余额、授权本次金额、支付、错误解码。
+- `/agent` AI agent console: vault setup (create, fund, limits, keys, allowlist, pause, withdraw), instruction box, live trace, spent-today vs daily cap.
+  AI 代理控制台：金库设置、指令输入、实时执行过程、今日已花/每日上限。
 - `/receipt/{id}` receipt: fields, explorer link, and how to re-check the contract yourself.
   收据：字段、交易链接、如何自己到浏览器核对。
 

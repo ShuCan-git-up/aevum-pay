@@ -1,0 +1,123 @@
+package io.aevumpay.agent;
+
+import io.aevumpay.common.ApiException;
+import io.aevumpay.config.AevumProperties;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+public class AgentController {
+
+    private final AgentProperties props;
+    private final AevumProperties chain;
+    private final AgentService agent;
+    private final VaultChain vaults;
+    private final AgentPaymentRepository payments;
+
+    public AgentController(AgentProperties props, AevumProperties chain, AgentService agent, VaultChain vaults,
+            AgentPaymentRepository payments) {
+        this.props = props;
+        this.chain = chain;
+        this.agent = agent;
+        this.vaults = vaults;
+        this.payments = payments;
+    }
+
+    @GetMapping("/api/v1/public/agent/config")
+    public Map<String, Object> config() {
+        Map<String, Object> m = new LinkedHashMap<>();
+        m.put("vaultAddress", props.getVaultAddress());
+        m.put("factoryAddress", props.getFactoryAddress());
+        m.put("agentAddress", vaults.agentAddress() == null ? "" : vaults.agentAddress());
+        m.put("parser", agent.parserMode());
+        m.put("canSend", vaults.canSend());
+        m.put("authMaxAgeSeconds", props.getAuthMaxAgeSeconds());
+        m.put("explorerUrl", chain.getExplorerUrl());
+        return m;
+    }
+
+    @GetMapping("/api/v1/public/agent/auth-message")
+    public Map<String, Object> authMessage(@RequestParam String vault) {
+        long now = System.currentTimeMillis() / 1000;
+        return Map.of("message", OwnerAuth.message(addr(vault), now));
+    }
+
+    @GetMapping("/api/v1/public/agent/vault")
+    public Map<String, Object> vault(@RequestParam String address) {
+        String v = addr(address);
+        try {
+            var s = vaults.state(v);
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("vault", v);
+            m.put("owner", s.owner());
+            m.put("paused", s.paused());
+            m.put("balance", s.balance().toString());
+            m.put("agent", s.agent());
+            m.put("agentActive", s.agentActive());
+            m.put("allowAllMerchants", s.allowAllMerchants());
+            m.put("expiresAt", s.expiresAt());
+            m.put("maxPerPayment", s.maxPerPayment().toString());
+            m.put("dailyCap", s.dailyCap().toString());
+            m.put("spentToday", s.spentToday().toString());
+            m.put("remainingToday", s.remainingToday().toString());
+            return m;
+        } catch (Exception e) {
+            throw ApiException.badRequest("not_a_vault", "Could not read vault " + v + ": " + e.getMessage());
+        }
+    }
+
+    @GetMapping("/api/v1/public/agent/payments")
+    public List<Map<String, Object>> payments(@RequestParam String vault) {
+        return payments.findTop50ByVaultOrderByBlockNumberDescLogIndexDesc(addr(vault)).stream().map(p -> {
+            Map<String, Object> m = new LinkedHashMap<>();
+            m.put("invoiceId", p.getChainInvoiceId());
+            m.put("merchant", p.getMerchant());
+            m.put("agent", p.getAgent());
+            m.put("amount", p.getAmount().toString());
+            m.put("memoHash", p.getMemoHash());
+            m.put("txHash", p.getTxHash());
+            m.put("blockNumber", p.getBlockNumber());
+            return m;
+        }).toList();
+    }
+
+    public record RunRequest(String instruction, String vault, Boolean dryRun, String authMessage, String authSignature) {}
+
+    @PostMapping("/api/v1/public/agent/run")
+    public AgentService.RunResult run(@RequestBody RunRequest req) {
+        String v = addr(req.vault() == null || req.vault().isBlank() ? props.getVaultAddress() : req.vault());
+        boolean dry = Boolean.TRUE.equals(req.dryRun());
+        if (!dry) {
+            String signer;
+            try {
+                signer = OwnerAuth.verify(req.authMessage(), req.authSignature(), v, System.currentTimeMillis() / 1000, props.getAuthMaxAgeSeconds());
+            } catch (IllegalArgumentException e) {
+                throw ApiException.unauthorized("Owner authorization required: " + e.getMessage());
+            }
+            String owner;
+            try {
+                owner = vaults.owner(v);
+            } catch (Exception e) {
+                throw ApiException.badRequest("not_a_vault", "Could not read vault owner");
+            }
+            if (!owner.equalsIgnoreCase(signer)) {
+                throw ApiException.unauthorized("Only the vault owner " + owner + " can instruct this agent (signed by " + signer + ")");
+            }
+        }
+        return agent.run(req.instruction(), v, dry);
+    }
+
+    private static String addr(String a) {
+        if (a == null || !a.trim().matches("0x[0-9a-fA-F]{40}")) {
+            throw ApiException.badRequest("bad_address", "Expected a 0x address");
+        }
+        return a.trim().toLowerCase(Locale.ROOT);
+    }
+}
