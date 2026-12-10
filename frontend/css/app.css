@@ -176,3 +176,4 @@ ul.rules li.ok { color: var(--green); }
 ul.rules li.fail { color: var(--red); font-weight: 650; }
 @media (max-width: 800px) { .two, .vault-stats { grid-template-columns: 1fr; } }
 select { border: 1px solid var(--line); background: #fff; border-radius: 12px; padding: 9px 10px; color: var(--ink); font-family: "IBM Plex Mono", ui-monospace, monospace; font-size: 12px; }
+[hidden] { display: none !important; }
