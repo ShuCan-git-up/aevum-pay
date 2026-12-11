@@ -759,8 +759,8 @@ Names follow `.env.example`. Common ones / 名字以 `.env.example` 为准。常
 |---|---|---|---|
 | [ethers.js](https://github.com/ethers-io/ethers.js) | 6.13.5 (vendored in `frontend/vendor/`) | MIT | Wallet connection and contract calls in the UI / 前端连接钱包、调用合约 |
 | [QRCode.js](https://github.com/davidshimjs/qrcodejs) | vendored in `frontend/vendor/` | MIT | Pay-link QR codes / 支付链接二维码 |
-| [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | 5.1.0 (git submodule) | MIT | SafeERC20, ReentrancyGuard, Pausable / 安全转账、防重入、暂停 |
-| [forge-std](https://github.com/foundry-rs/forge-std) | git submodule | MIT / Apache-2.0 | Contract tests and deploy scripts / 合约测试与部署脚本 |
+| [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | 5.2.0 (installed by `scripts/bootstrap-contracts.sh`, not committed) | MIT | SafeERC20, ReentrancyGuard, Pausable / 安全转账、防重入、暂停 |
+| [forge-std](https://github.com/foundry-rs/forge-std) | installed by `scripts/bootstrap-contracts.sh`, not committed | MIT / Apache-2.0 | Contract tests and deploy scripts / 合约测试与部署脚本 |
 | [Spring Boot](https://spring.io/projects/spring-boot) | 3.5.16 | Apache-2.0 | Backend API / 后端 API |
 | [web3j](https://github.com/LFDT-web3j/web3j) | 6.1.0 | Apache-2.0 | Backend chain access and indexer / 后端链上调用与索引 |
 | [PostgreSQL](https://www.postgresql.org/) / [H2](https://h2database.com/) | via Maven / Compose | PostgreSQL / MPL-2.0, EPL-1.0 | Invoice index storage / 发票索引存储 |
