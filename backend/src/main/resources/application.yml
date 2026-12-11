@@ -51,6 +51,22 @@ aevum:
   reconcile-interval-ms: ${RECONCILE_INTERVAL_MS:600000}
   tx-receipt-attempts: ${TX_RECEIPT_ATTEMPTS:40}
   tx-receipt-poll-ms: ${TX_RECEIPT_POLL_MS:1000}
+  agent:
+    vault-address: ${AGENT_VAULT_ADDRESS:}
+    factory-address: ${AGENT_FACTORY_ADDRESS:}
+    private-key: ${AGENT_PRIVATE_KEY:}
+    start-block: ${AGENT_START_BLOCK:0}
+    ai-api-key: ${AI_API_KEY:}
+    ai-base-url: ${AI_BASE_URL:https://api.deepseek.com}
+    ai-model: ${AI_MODEL:deepseek-chat}
+    ai-timeout-ms: ${AI_TIMEOUT_MS:20000}
+    # Rate limits & gas protection (in-memory; 0 disables a single limit)
+    rate-limit-enabled: ${AGENT_RATE_LIMIT_ENABLED:true}
+    ip-run-per-minute: ${AGENT_IP_RUN_PER_MINUTE:20}
+    ip-read-per-minute: ${AGENT_IP_READ_PER_MINUTE:120}
+    vault-sends-per-hour: ${AGENT_VAULT_SENDS_PER_HOUR:10}
+    global-sends-per-hour: ${AGENT_GLOBAL_SENDS_PER_HOUR:60}
+    min-agent-gas-balance: ${AGENT_MIN_GAS_BALANCE:0.005}
 
 logging:
   level:

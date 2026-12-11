@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Aevum Pay · AI Agent</title>
+  <link rel="stylesheet" href="/css/app.css" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
+</head>
+<body>
+  <div class="wrap">
+    <header class="top">
+      <a class="brand" href="/">
+        <div class="mark" aria-hidden="true">AEP</div>
+        <div>
+          <h1>AI Agent payments</h1>
+          <p>An agent pays your invoices from a vault, inside limits you set on-chain</p>
+        </div>
+      </a>
+      <div class="row">
+        <a class="text-link" href="/">Merchant dashboard</a>
+        <div class="pill"><strong id="network">…</strong></div>
+        <div class="pill">Parser <strong id="parser">…</strong></div>
+        <button id="connect" type="button">Connect wallet</button>
+      </div>
+    </header>
+    <p class="hint">Vault <span class="mono" id="vault-label">…</span> · Agent key <span class="mono" id="agent-label">…</span> · Account <span class="mono" id="account">Not connected</span></p>
+    <div id="banner" class="banner" hidden></div>
+
+    <div class="grid">
+      <section class="card">
+        <h2>Ask the agent</h2>
+        <p class="hint">Plain English or Chinese. The agent finds the invoice, checks your vault rules, then signs <span class="mono">agentPay</span> with its own scoped key. It can never withdraw or change limits.</p>
+        <label for="instruction">Instruction</label>
+        <textarea id="instruction" rows="3" placeholder="e.g. pay low gas Shop's invoice up to 20 tUSD8"></textarea>
+        <div class="chips" id="examples"></div>
+        <div class="actions">
+          <button id="run" type="button">Run agent</button>
+          <button id="dry" class="secondary" type="button">Dry run (no payment)</button>
+        </div>
+        <p class="hint" style="margin-top:10px">The first real run asks the vault owner to sign a one-time authorization message (no gas). Only the owner can instruct this agent.</p>
+        <div id="result" class="result" hidden></div>
+        <ol id="trace" class="trace"></ol>
+      </section>
+
+      <section class="card">
+        <h2>Vault</h2>
+        <div class="row" id="my-vaults-row" style="margin-bottom:8px" hidden>
+          <label for="my-vaults" style="margin:0">My vaults</label>
+          <select id="my-vaults" class="grow"></select>
+        </div>
+        <div class="row" style="margin-bottom:8px">
+          <input id="vault" type="text" class="grow" placeholder="Vault address 0x…" spellcheck="false" />
+          <button id="load" class="secondary" type="button">Load</button>
+        </div>
+        <div class="vault-stats">
+          <div><span class="hint">Balance</span><strong id="v-balance">—</strong></div>
+          <div><span class="hint">Status</span><strong id="v-status">—</strong></div>
+          <div><span class="hint">Per payment</span><strong id="v-per">—</strong></div>
+          <div><span class="hint">Key expires</span><strong id="v-exp">—</strong></div>
+        </div>
+        <div class="hint" style="margin:12px 0 4px">Spent today (UTC) <strong id="v-spent">—</strong></div>
+        <div class="meter"><div id="v-bar"></div></div>
+        <p class="hint" style="margin-top:6px">Owner <span class="mono" id="v-owner">—</span> · Merchants <span id="v-merchants">—</span></p>
+
+        <div id="owner-panel">
+          <h3>Owner controls</h3>
+          <div class="two">
+            <div><label for="dep-amt">Deposit tUSD8</label><input id="dep-amt" type="text" inputmode="decimal" value="50" /></div>
+            <div><label for="wd-amt">Withdraw tUSD8</label><input id="wd-amt" type="text" inputmode="decimal" placeholder="all" /></div>
+          </div>
+          <div class="actions">
+            <button id="deposit" type="button">Approve + deposit</button>
+            <button id="withdraw" class="secondary" type="button">Withdraw</button>
+            <button id="pause" class="secondary" type="button">Pause</button>
+            <button id="unpause" class="secondary" type="button">Resume</button>
+          </div>
+          <h3>Agent key limits</h3>
+          <label for="key">Agent key address</label>
+          <input id="key" type="text" spellcheck="false" />
+          <div class="two">
+            <div><label for="per">Max per payment</label><input id="per" type="text" inputmode="decimal" value="20" /></div>
+            <div><label for="daily">Daily cap</label><input id="daily" type="text" inputmode="decimal" value="50" /></div>
+          </div>
+          <label for="days">Valid for (days)</label>
+          <input id="days" type="number" min="1" value="30" />
+          <label class="check"><input id="allow-all" type="checkbox" /> Allow every merchant (otherwise allowlist only)</label>
+          <div class="actions">
+            <button id="set-agent" class="secondary" type="button">Save limits / add key</button>
+            <button id="revoke" class="secondary danger" type="button">Revoke key</button>
+          </div>
+          <label for="merchant">Merchant allowlist</label>
+          <input id="merchant" type="text" spellcheck="false" placeholder="Merchant address 0x…" />
+          <div class="actions">
+            <button id="allow" class="secondary" type="button">Allow merchant</button>
+            <button id="disallow" class="secondary" type="button">Remove</button>
+          </div>
+        </div>
+        <details style="margin-top:14px">
+          <summary class="hint" style="cursor:pointer"><strong>Create my own vault</strong> — any wallet, you are the owner and pay the gas</summary>
+          <p class="hint">Deploys an AgentVault owned by your connected wallet through AgentVaultFactory, authorizing the platform agent key above with your caps and (if filled in) one allowlisted merchant. Fund it afterwards with Approve + deposit.</p>
+          <div class="actions"><button id="create" class="secondary" type="button">Create vault</button></div>
+        </details>
+        <p class="mono tx-line" id="tx"></p>
+      </section>
+    </div>
+
+    <section class="card" style="margin-top:16px">
+      <h2>Agent payments</h2>
+      <p class="hint">Indexed from <span class="mono">AgentPaid</span> events. The invoice itself turns Paid through the normal <span class="mono">InvoicePaid</span> indexer.</p>
+      <table>
+        <thead><tr><th>Invoice</th><th>Amount</th><th>Merchant</th><th>Transaction</th></tr></thead>
+        <tbody id="payments"><tr><td colspan="4">Load a vault.</td></tr></tbody>
+      </table>
+    </section>
+    <footer class="note">AgentVault · scoped session key · per-payment and daily caps · merchant allowlist · expiry · revoke · owner withdraw anytime</footer>
+  </div>
+  <script src="/vendor/ethers.umd.min.js"></script>
+  <script src="/js/app.js"></script>
+  <script src="/js/agent.js"></script>
+</body>
+</html>
