@@ -31,6 +31,8 @@ A Java 21 / Spring Boot service polls `eth_getLogs` with confirmations and a per
 
 Try the live paid invoice at [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) and its [receipt](https://pay.43-167-176-164.sslip.io/receipt/1). A pending demo invoice is at [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2). Paying a pending invoice spends testnet tUSD8 and tQDAY; use the faucet, not mainnet funds.
 
+> **About the demo domain.** `pay.43-167-176-164.sslip.io` is a testnet demo host. Some wallets (for example OKX Wallet) may flag `sslip.io` domains as unknown or potential phishing. It is a safe testnet demo: no real funds are involved.
+
 ### Screenshots
 
 ![Overview of the merchant dashboard, pending payment, paid payment, and receipt](docs/screenshots/overview.png)
@@ -127,6 +129,8 @@ Java 21 / Spring Boot 服务按确认数轮询 `eth_getLogs`，游标持久化�
 ### 已上线的地址
 
 见上方英文表格。在线演示：https://pay.43-167-176-164.sslip.io 。合约浏览器：[InvoicePayment](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058)。可直接打开已支付的 [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) 和 [收据](https://pay.43-167-176-164.sslip.io/receipt/1)，以及待支付的 [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2)。支付待支付发票会花掉测试网的 tUSD8 和 tQDAY，请用水龙头领取，不要用主网资金。
+
+> **关于演示域名。** `pay.43-167-176-164.sslip.io` 是测试网演示服务器。部分钱包（例如 OKX Wallet）可能把 `sslip.io` 域名标记为未知或疑似钓鱼网站。它是安全的测试网演示，不涉及真实资金。
 
 ### 截图
 
@@ -307,7 +311,7 @@ QDay Aevum Testnet, chain ID 44005.
 | Key active | yes |
 | Max per payment | 20 tUSD8 |
 | Daily cap (UTC day) | 50 tUSD8 |
-| Merchant allowlist | only `0x65b55f8a662a1a44a29c58b0b0e2275fe7a58cc8` (low gas Shop); allow-all is off |
+| Merchant allowlist | `0x65B55f8a662A1A44A29c58B0b0E2275fe7A58CC8` (low gas Shop) and `0x2fa13b080903a91CC21db04Ef4E5873FA0FA3080` (new demo merchant); allow-all is off |
 | Expires | 2027-01-09 10:19 (UTC+8) |
 
 **On-chain evidence / 链上记录**
@@ -318,10 +322,12 @@ QDay Aevum Testnet, chain ID 44005.
 | Agent paid invoice #5, 15 tUSD8 (success) | [agentPay(5, 15 tUSD8) 0x445bd27a…5d44](https://explorer-test.qday.info/tx/0x445bd27a4d40dd92ce72a8d704c96536985870d96d800c8f1b3c1bae35745d44) | 2026-12-10 14:10 |
 | Agent paid invoice #6, 10 tUSD8 (success) | [agentPay(6, 10 tUSD8) 0x1387b65b…4315](https://explorer-test.qday.info/tx/0x1387b65b7cb6d51553ca8720874f2019b8b8ab6c28c2e3372a802a8451734315) | 2026-12-10 14:18 |
 | Agent tried invoice #4, 25 tUSD8, and the contract reverted with `OverPerPaymentCap(25000000, 20000000)` | [reverted agentPay(4, 25 tUSD8) 0xe4ea35b3…d9b2](https://explorer-test.qday.info/tx/0xe4ea35b383c8e89b613e79d630367241902a599e6fc895adfc749253c76fd9b2) | 2026-12-10 10:20 |
+| New demo merchant `0x2fa1…3080` created invoice #8, 10 tUSD8, payer = demo vault | [createInvoice #8 0xf0a34295…6863](https://explorer-test.qday.info/tx/0xf0a34295ddb597e1d955051fed1143404648bb8113e04e3f8bd828f685006863) | 2026-12-10 15:28 |
+| Agent paid invoice #8, 10 tUSD8, to the new demo merchant (success, block 5340051) | [agentPay(8, 10 tUSD8) 0x50446ce8…98f8](https://explorer-test.qday.info/tx/0x50446ce8a01b8c0c3d6acabedb8c452465bb294e45c45be12d015188845698f8) | 2026-12-10 15:33 |
 
 In the successful #5 payment, the receipt shows the whole pattern in one transaction: a tUSD8 `Approval` of exactly 15 tUSD8 from the vault to InvoicePayment, the transfer of 15 tUSD8 from the vault to the merchant, `InvoicePaid` for #5, an `Approval` back to 0, and `AgentPaid`. The two successful payments used 140,162 and 120,377 gas at 1 gwei, about 0.00014 and 0.00012 tQDAY.
 
-上表是 QDay Aevum 测试网（chain ID 44005）上的合约和地址。演示金库给代理密钥 `0x337b…cdFA` 的策略是：单笔上限 20 tUSD8、每日上限 50 tUSD8、只允许商户 low gas Shop（`0x65b5…8cc8`）、2027-01-09 10:19（UTC+8）到期。链上记录包括：主人存入 50 tUSD8；代理成功支付 #5 发票 15 tUSD8 和 #6 发票 10 tUSD8；代理尝试支付 #4 发票 25 tUSD8，被合约以 `OverPerPaymentCap(25000000, 20000000)` 拒绝。#5 的交易回执在同一笔交易里依次显示：金库对 InvoicePayment 精确授权 15 tUSD8、金库向商户转 15 tUSD8、#5 的 `InvoicePaid`、授权清零、`AgentPaid`。两笔成功付款分别用了 140,162 和 120,377 gas，gas 价格 1 gwei，约 0.00014 和 0.00012 tQDAY。
+上表是 QDay Aevum 测试网（chain ID 44005）上的合约和地址。演示金库给代理密钥 `0x337b…cdFA` 的策略是：单笔上限 20 tUSD8、每日上限 50 tUSD8、允许的商户为 low gas Shop（`0x65b5…8cc8`）和新演示商户（`0x2fa1…3080`）、2027-01-09 10:19（UTC+8）到期。链上记录包括：主人存入 50 tUSD8；代理成功支付 #5 发票 15 tUSD8 和 #6 发票 10 tUSD8；新演示商户创建了以演示金库为付款人的 #8 发票（10 tUSD8），代理成功支付 #8；代理尝试支付 #4 发票 25 tUSD8，被合约以 `OverPerPaymentCap(25000000, 20000000)` 拒绝。#5 的交易回执在同一笔交易里依次显示：金库对 InvoicePayment 精确授权 15 tUSD8、金库向商户转 15 tUSD8、#5 的 `InvoicePaid`、授权清零、`AgentPaid`。两笔成功付款分别用了 140,162 和 120,377 gas，gas 价格 1 gwei，约 0.00014 和 0.00012 tQDAY。
 
 ### Two kinds of authorization / 两种授权
 
