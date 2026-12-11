@@ -103,7 +103,7 @@ A Java 21 / Spring Boot service polls `eth_getLogs` with confirmations and a per
 | Gas token | tQDAY |
 | Faucet | https://faucet.qday.info/en |
 
-Try the live paid invoice at [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) and its [receipt](https://pay.43-167-176-164.sslip.io/receipt/1). A pending demo invoice is at [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2). Paying a pending invoice spends testnet tUSD8 and tQDAY; use the faucet, not mainnet funds.
+Try the live paid invoice at [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) and its [receipt](https://pay.43-167-176-164.sslip.io/receipt/1). [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2) is an expired invoice: its due date has passed, so the page and the contract both refuse payment. Paying any pending invoice spends testnet tUSD8 and tQDAY; use the faucet, not mainnet funds.
 
 > **About the demo domain.** `pay.43-167-176-164.sslip.io` is a testnet demo host. Some wallets (for example OKX Wallet) may flag `sslip.io` domains as unknown or potential phishing. It is a safe testnet demo: no real funds are involved.
 
@@ -202,7 +202,7 @@ Java 21 / Spring Boot 服务按确认数轮询 `eth_getLogs`，游标持久化�
 
 ### 已上线的地址
 
-见上方英文表格。在线演示：https://pay.43-167-176-164.sslip.io 。演示视频：https://youtu.be/MPwTX8sFz2E 。合约浏览器：[InvoicePayment](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058)。可直接打开已支付的 [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) 和 [收据](https://pay.43-167-176-164.sslip.io/receipt/1)，以及待支付的 [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2)。支付待支付发票会花掉测试网的 tUSD8 和 tQDAY，请用水龙头领取，不要用主网资金。
+见上方英文表格。在线演示：https://pay.43-167-176-164.sslip.io 。演示视频：https://youtu.be/MPwTX8sFz2E 。合约浏览器：[InvoicePayment](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058)。可直接打开已支付的 [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) 和 [收据](https://pay.43-167-176-164.sslip.io/receipt/1)。[/pay/2](https://pay.43-167-176-164.sslip.io/pay/2) 是一张已过期的发票：到期时间已过，页面和合约都会拒绝付款。支付任何待支付发票会花掉测试网的 tUSD8 和 tQDAY，请用水龙头领取，不要用主网资金。
 
 > **关于演示域名。** `pay.43-167-176-164.sslip.io` 是测试网演示服务器。部分钱包（例如 OKX Wallet）可能把 `sslip.io` 域名标记为未知或疑似钓鱼网站。它是安全的测试网演示，不涉及真实资金。
 
@@ -752,6 +752,18 @@ Names follow `.env.example`. Common ones / 名字以 `.env.example` 为准。常
 | `POSTGRES_PASSWORD` | Required by Compose / Compose 必填 |
 | `PUBLIC_BASE_URL` | Used to build pay links, e.g. `https://pay.example.com` / 拼支付链接 |
 | `DATABASE_URL` | Defaults to Compose Postgres; local scripts switch to a file-backed H2 / 默认指向 Compose 里的 Postgres。本地脚本改成 H2 文件库 |
+
+## Third-party components / 第三方组件
+
+| Component / 组件 | Version / 版本 | License / 许可证 | Used for / 用途 |
+|---|---|---|---|
+| [ethers.js](https://github.com/ethers-io/ethers.js) | 6.13.5 (vendored in `frontend/vendor/`) | MIT | Wallet connection and contract calls in the UI / 前端连接钱包、调用合约 |
+| [QRCode.js](https://github.com/davidshimjs/qrcodejs) | vendored in `frontend/vendor/` | MIT | Pay-link QR codes / 支付链接二维码 |
+| [OpenZeppelin Contracts](https://github.com/OpenZeppelin/openzeppelin-contracts) | 5.1.0 (git submodule) | MIT | SafeERC20, ReentrancyGuard, Pausable / 安全转账、防重入、暂停 |
+| [forge-std](https://github.com/foundry-rs/forge-std) | git submodule | MIT / Apache-2.0 | Contract tests and deploy scripts / 合约测试与部署脚本 |
+| [Spring Boot](https://spring.io/projects/spring-boot) | 3.5.16 | Apache-2.0 | Backend API / 后端 API |
+| [web3j](https://github.com/LFDT-web3j/web3j) | 6.1.0 | Apache-2.0 | Backend chain access and indexer / 后端链上调用与索引 |
+| [PostgreSQL](https://www.postgresql.org/) / [H2](https://h2database.com/) | via Maven / Compose | PostgreSQL / MPL-2.0, EPL-1.0 | Invoice index storage / 发票索引存储 |
 
 ## License / 许可证
 
