@@ -4,7 +4,7 @@ Non-custodial invoice payments on [QDay Aevum Testnet](https://qday.io/builder-c
 
 QDay Aevum 测试网上的非托管发票支付，参加 [Aevum Builder Challenge #1](https://dorahacks.io/hackathon/qday) 的 **Invoice Payments**（发票支付）赛道。
 
-[Live demo / 在线演示](https://pay.43-167-176-164.sslip.io) · [AI agent payments / AI 代理支付](#agent-payments--ai-代理支付) · [Contract / 合约](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058) · [Hackathon / 比赛页](https://dorahacks.io/hackathon/qday)
+[Live demo / 在线演示](https://pay.43-167-176-164.sslip.io) · [Demo video / 演示视频](https://youtu.be/MPwTX8sFz2E) · [AI agent payments / AI 代理支付](#agent-payments--ai-代理支付) · [Contract / 合约](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058) · [Hackathon / 比赛页](https://dorahacks.io/hackathon/qday)
 
 ---
 
@@ -128,7 +128,7 @@ Java 21 / Spring Boot 服务按确认数轮询 `eth_getLogs`，游标持久化�
 
 ### 已上线的地址
 
-见上方英文表格。在线演示：https://pay.43-167-176-164.sslip.io 。合约浏览器：[InvoicePayment](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058)。可直接打开已支付的 [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) 和 [收据](https://pay.43-167-176-164.sslip.io/receipt/1)，以及待支付的 [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2)。支付待支付发票会花掉测试网的 tUSD8 和 tQDAY，请用水龙头领取，不要用主网资金。
+见上方英文表格。在线演示：https://pay.43-167-176-164.sslip.io 。演示视频：https://youtu.be/MPwTX8sFz2E 。合约浏览器：[InvoicePayment](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058)。可直接打开已支付的 [/pay/1](https://pay.43-167-176-164.sslip.io/pay/1) 和 [收据](https://pay.43-167-176-164.sslip.io/receipt/1)，以及待支付的 [/pay/2](https://pay.43-167-176-164.sslip.io/pay/2)。支付待支付发票会花掉测试网的 tUSD8 和 tQDAY，请用水龙头领取，不要用主网资金。
 
 > **关于演示域名。** `pay.43-167-176-164.sslip.io` 是测试网演示服务器。部分钱包（例如 OKX Wallet）可能把 `sslip.io` 域名标记为未知或疑似钓鱼网站。它是安全的测试网演示，不涉及真实资金。
 
