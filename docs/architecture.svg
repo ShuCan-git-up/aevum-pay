@@ -1,0 +1,207 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" font-family="'Noto Sans CJK SC','Noto Sans',Arial,sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4b5563"/></marker>
+    <marker id="arrW" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#6b7280"/></marker>
+    <marker id="arrA" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#1d4ed8"/></marker>
+    <marker id="arrG" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#2f7d5c"/></marker>
+    <marker id="arrE" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#9a8f70"/></marker>
+    <style>
+      .t { font-size:17px; fill:#111827; font-weight:600; text-anchor:middle; }
+      .c { font-size:14px; fill:#4b5563; text-anchor:middle; }
+      .h { font-size:18px; fill:#374151; font-weight:700; }
+      .lbl { font-size:13.5px; fill:#1f2937; text-anchor:middle; }
+      .title { font-size:28px; fill:#111827; font-weight:700; text-anchor:middle; }
+      .lg { font-size:14px; fill:#374151; }
+    </style>
+  </defs>
+  <rect width="1600" height="1100" fill="#ffffff"/>
+  <text x="800" y="40" class="title">Aevum Pay — Overall architecture / 整体架构</text>
+
+  <!-- GROUPS -->
+  <rect x="40" y="62" width="1520" height="126" rx="12" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>
+  <text x="56" y="86" class="h">Users and wallets / 用户与钱包</text>
+  <rect x="270" y="210" width="1290" height="480" rx="12" fill="#fffdf2" stroke="#c9b96a" stroke-width="1.8"/>
+  <text x="286" y="234" class="h">Aevum Pay application · static frontend served by the Spring Boot backend, behind Caddy</text>
+  <text x="286" y="254" class="h" font-weight="500" font-size="15">Aevum Pay 应用：静态前端由 Spring Boot 后端提供，经 Caddy 反向代理</text>
+  <rect x="290" y="264" width="1250" height="96" rx="10" fill="#fef9e7" stroke="#d6c98a"/>
+  <text x="800" y="276" class="h" font-size="14" text-anchor="middle">Static frontend / 静态前端</text>
+  <rect x="290" y="388" width="1250" height="290" rx="10" fill="#fef9e7" stroke="#d6c98a"/>
+  <text x="560" y="406" class="h" font-size="14" text-anchor="middle">Spring Boot backend / 后端</text>
+
+  <rect x="40" y="720" width="440" height="280" rx="12" fill="#fffbeb" stroke="#d6b656" stroke-width="1.5"/>
+  <text x="56" y="744" class="h" font-size="16">Merchant systems / 商家系统</text>
+  <rect x="500" y="720" width="1060" height="280" rx="12" fill="#f3faf6" stroke="#2f7d5c" stroke-width="1.8"/>
+  <text x="516" y="744" class="h">QDay Aevum Testnet, chain 44005 / 测试网</text>
+
+  <!-- EDGES (drawn first, under labels) -->
+  <!-- wallet txs: merchant (left outer) -->
+  <path d="M 300 174 L 300 188 L 14 188 L 14 885 L 1010 885 L 1010 800" stroke="#6b7280" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#arrW)"/>
+  <!-- payer wallet tx (right outer) -->
+  <path d="M 1040 146 L 1586 146 L 1586 772 L 1130 772 L 1130 798" stroke="#6b7280" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#arrW)"/>
+  <!-- owner wallet tx (right outer, lower) -->
+  <path d="M 1300 174 L 1300 190 L 1570 190 L 1570 960 L 960 960 L 960 970" stroke="#6b7280" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#arrW)"/>
+
+  <!-- users -> frontend -->
+  <g stroke="#4b5563" stroke-width="1.8" fill="none" marker-end="url(#arr)">
+    <path d="M 420 174 L 420 278"/>
+    <path d="M 840 174 L 840 278"/>
+    <path d="M 1250 174 L 1250 278"/>
+    <!-- frontend -> backend -->
+    <path d="M 420 346 L 420 410"/>
+    <path d="M 840 346 L 840 372 L 600 372 L 600 448 L 658 448"/>
+    <path d="M 1250 346 L 1250 372 L 930 372 L 930 408"/>
+    <!-- backend internal / db -->
+    <path d="M 420 486 L 420 616"/>
+    <path d="M 880 610 L 880 616"/>
+    <path d="M 1250 502 L 1250 519 L 1162 519 L 1162 616"/>
+    <path d="M 1180 574 L 1140 574 L 1140 640 L 1112 640"/>
+    <!-- merchant server -> invoice API (left side) -->
+    <path d="M 270 796 L 270 740 L 310 740 L 310 460 L 298 460"/>
+    <!-- webhook outbox from db, to endpoint -->
+    <path d="M 640 656 L 640 674 L 460 674 L 460 700 L 260 700 L 260 896"/>
+  </g>
+
+  <!-- backend chain reads (blue dashed) -->
+  <g stroke="#1d4ed8" stroke-width="1.8" fill="none" stroke-dasharray="7 5" marker-end="url(#arrA)">
+    <path d="M 1430 474 L 1550 474 L 1550 740 L 900 740 L 900 748"/>
+    <path d="M 770 610 L 770 660 M 752 660 L 788 660 M 752 668 L 788 668 L 788 690 L 640 690 L 640 748"/>
+  </g>
+  <!-- agent key tx (blue solid thick) -->
+  <path d="M 720 610 L 720 652 M 708 652 L 732 652 M 708 664 L 732 664" stroke="#1d4ed8" stroke-width="2" fill="none"/>
+  <path d="M 720 664 L 720 748" stroke="#1d4ed8" stroke-width="3.2" fill="none" marker-end="url(#arrA)"/>
+
+  <!-- on-chain flows -->
+  <g stroke="#2f7d5c" stroke-width="3" fill="none" marker-end="url(#arrG)">
+    <path d="M 960 870 L 1008 870"/>
+    <path d="M 1250 870 L 1298 870"/>
+  </g>
+
+  <!-- explorer links -->
+  <g stroke="#9a8f70" stroke-width="1.6" fill="none" stroke-dasharray="3 4" marker-end="url(#arrE)">
+    <path d="M 700 278 L 700 270 L 200 270 L 200 408"/>
+    <path d="M 200 500 L 200 990 L 1100 990 L 1100 972"/>
+  </g>
+
+  <!-- USERS -->
+  <rect x="300" y="98" width="340" height="76" rx="8" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="470" y="124" class="t">Merchant + OKX / MetaMask</text>
+  <text x="470" y="147" class="c">creates invoices, refunds · 商家开票、退款</text>
+  <text x="470" y="166" class="c">商家浏览器 + 钱包</text>
+  <rect x="680" y="98" width="360" height="76" rx="8" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="860" y="124" class="t">Payer + OKX Wallet / MetaMask</text>
+  <text x="860" y="147" class="c">opens the pay link and pays · 付款人支付</text>
+  <text x="860" y="166" class="c">付款人浏览器 + 钱包</text>
+  <rect x="1080" y="98" width="360" height="76" rx="8" fill="#eef2ff" stroke="#6366f1" stroke-width="1.5"/>
+  <text x="1260" y="124" class="t">Vault owner + OKX Wallet / MetaMask</text>
+  <text x="1260" y="147" class="c">AgentVault setup, instructions · 金库主人</text>
+  <text x="1260" y="166" class="c">金库主人浏览器 + 钱包</text>
+
+  <!-- FRONTEND -->
+  <rect x="330" y="278" width="280" height="68" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="470" y="306" class="t">Merchant dashboard /</text>
+  <text x="470" y="330" class="c">商家后台</text>
+  <rect x="680" y="278" width="330" height="68" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="845" y="306" class="t">Pay page /pay/{id}</text>
+  <text x="845" y="330" class="c">+ receipt /receipt/{id} · 付款页 + 收据</text>
+  <rect x="1100" y="278" width="300" height="68" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1250" y="306" class="t">AI agent page /agent</text>
+  <text x="1250" y="330" class="c">AI 代理页</text>
+
+  <!-- BACKEND -->
+  <rect x="300" y="410" width="240" height="76" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="420" y="442" class="t">Invoice API</text>
+  <text x="420" y="466" class="c">create · list · status · 发票接口</text>
+
+  <rect x="660" y="410" width="440" height="200" rx="8" fill="#eef0fb" stroke="#5b63b7" stroke-width="1.8"/>
+  <text x="880" y="436" class="t">Agent module / AI 代理模块</text>
+  <g font-size="14.5" fill="#1f2937">
+    <text x="682" y="462">1 · Rate limit (per IP, per vault) / 限流</text>
+    <text x="682" y="486">2 · Owner personal_sign authorization / 主人签名授权</text>
+    <text x="682" y="510">3 · DeepSeek parse (rule-based fallback) / 解析，规则兜底</text>
+    <text x="682" y="534">4 · PolicyChecker: 11 rules / 11 条策略检查</text>
+    <text x="682" y="558">5 · eth_call simulation / 链上模拟</text>
+    <text x="682" y="582">6 · Agent key sends agentPay / 代理钥匙发送</text>
+  </g>
+
+  <rect x="1180" y="410" width="340" height="92" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1350" y="436" class="t">Chain indexer / 链上索引</text>
+  <text x="1350" y="460" class="c">eth_getLogs + confirmations, reorg rollback,</text>
+  <text x="1350" y="482" class="c">reconciliation · 确认数、重组回退、对账</text>
+
+  <rect x="1180" y="536" width="340" height="76" rx="8" fill="#ffffff" stroke="#64748b" stroke-width="1.5"/>
+  <text x="1350" y="566" class="t">Webhook dispatcher / Webhook 发送</text>
+  <text x="1350" y="590" class="c">HMAC-SHA256 signed, retries · HMAC 签名、重试</text>
+
+  <path d="M 340 626 L 1110 626 L 1110 666 L 340 666 A 12 8 0 0 1 340 626 Z" fill="#f1f5f9" stroke="#475569" stroke-width="1.5"/>
+  <ellipse cx="725" cy="626" rx="385" ry="8" fill="#e2e8f0" stroke="#475569" stroke-width="1.5"/>
+  <text x="725" y="652" class="t" font-size="16">Database: Postgres (H2 locally) · read model, rebuildable from chain / 数据库：读模型，可从链上重建</text>
+
+  <!-- MERCHANT SYSTEMS -->
+  <rect x="70" y="796" width="380" height="72" rx="8" fill="#ffffff" stroke="#9a8f70" stroke-width="1.5"/>
+  <text x="260" y="826" class="t">Merchant server (REST API key)</text>
+  <text x="260" y="850" class="c">商家服务器（REST API key）</text>
+  <rect x="70" y="898" width="380" height="72" rx="8" fill="#ffffff" stroke="#9a8f70" stroke-width="1.5"/>
+  <text x="260" y="928" class="t">Merchant webhook endpoint</text>
+  <text x="260" y="952" class="c">商家接收地址</text>
+
+  <!-- CHAIN -->
+  <rect x="600" y="750" width="360" height="222" rx="8" fill="#e8f3ee" stroke="#2f7d5c" stroke-width="1.8"/>
+  <text x="780" y="792" class="t">AgentVault / 代理金库</text>
+  <text x="780" y="820" class="c" font-size="14.5" font-family="'Noto Sans Mono CJK SC',monospace">0xcB8108fD23983C894EfD6F</text>
+  <text x="780" y="842" class="c" font-size="14.5" font-family="'Noto Sans Mono CJK SC',monospace">636503EC60bC584150</text>
+  <text x="780" y="876" class="c">holds the owner's tUSD8; caps, allowlist,</text>
+  <text x="780" y="898" class="c">expiry, pause, withdraw · 限额、白名单、有效期</text>
+  <text x="780" y="934" class="c">created via AgentVaultFactory / 通过工厂创建</text>
+
+  <rect x="1010" y="800" width="240" height="140" rx="8" fill="#e8f3ee" stroke="#2f7d5c" stroke-width="1.8"/>
+  <text x="1130" y="846" class="t">InvoicePayment</text>
+  <text x="1130" y="872" class="c">invoice contract</text>
+  <text x="1130" y="896" class="c">发票合约</text>
+
+  <rect x="1300" y="800" width="230" height="140" rx="8" fill="#e8f3ee" stroke="#2f7d5c" stroke-width="1.8"/>
+  <text x="1415" y="846" class="t">tUSD8</text>
+  <text x="1415" y="872" class="c">settlement token</text>
+  <text x="1415" y="896" class="c">结算代币</text>
+
+  <!-- EXPLORER -->
+  <rect x="70" y="410" width="190" height="90" rx="8" fill="#f4f1e8" stroke="#9a8f70" stroke-width="1.5"/>
+  <text x="165" y="448" class="t">QDay Explorer</text>
+  <text x="165" y="474" class="c">区块浏览器</text>
+
+  <!-- LABELS -->
+  <g>
+    <rect x="426" y="188" width="72" height="20" rx="4" fill="#ffffff"/><text x="462" y="203" class="lbl">uses 使用</text>
+    <rect x="846" y="188" width="76" height="20" rx="4" fill="#ffffff"/><text x="884" y="203" class="lbl">opens 打开</text>
+    <rect x="1256" y="188" width="72" height="20" rx="4" fill="#ffffff"/><text x="1292" y="203" class="lbl">uses 使用</text>
+    <rect x="362" y="378" width="54" height="20" rx="4" fill="#fef9e7"/><text x="389" y="393" class="lbl">REST</text>
+    <rect x="604" y="424" width="52" height="40" rx="4" fill="#fef9e7"/><text x="630" y="440" class="lbl" font-size="12.5">status</text><text x="630" y="457" class="lbl" font-size="12.5">查状态</text>
+    <rect x="940" y="374" width="230" height="20" rx="4" fill="#fef9e7"/><text x="1055" y="389" class="lbl">instruction + owner signature 指令+签名</text>
+    <rect x="424" y="540" width="110" height="20" rx="4" fill="#fef9e7"/><text x="479" y="555" class="lbl">read/write 读写</text>
+
+    <rect x="150" y="752" width="168" height="36" rx="4" fill="#fffbeb" stroke="#e5e7eb"/><text x="234" y="767" class="lbl" font-size="12.5">signed events, HMAC-SHA256</text><text x="234" y="783" class="lbl" font-size="12.5">签名事件，HMAC 签名</text>
+    <rect x="316" y="712" width="0" height="0"/>
+    <rect x="322" y="724" width="126" height="40" rx="4" fill="#fffbeb" stroke="#e5e7eb"/><text x="385" y="740" class="lbl">REST, API key</text><text x="385" y="758" class="lbl">商家服务器调用</text>
+
+    <rect x="1150" y="744" width="250" height="20" rx="4" fill="#ffffff"/><text x="1275" y="759" class="lbl" fill="#1d4ed8">indexer: eth_getLogs · simulate: eth_call</text>
+    <rect x="520" y="700" width="110" height="20" rx="4" fill="#ffffff"/><text x="575" y="715" class="lbl" fill="#1d4ed8">eth_call 模拟</text>
+    <rect x="728" y="698" width="250" height="20" rx="4" fill="#ffffff"/><text x="853" y="713" class="lbl" fill="#1d4ed8">agentPay (agent key pays gas) 付 gas</text>
+
+    <rect x="22" y="520" width="236" height="72" rx="4" fill="#ffffff" stroke="#e5e7eb"/><text x="140" y="540" class="lbl">merchant wallet txs:</text><text x="140" y="558" class="lbl">createInvoice, refund, operator</text><text x="140" y="576" class="lbl">商家钱包签名：开票、退款、授权</text>
+    <rect x="1446" y="100" width="136" height="40" rx="4" fill="#f8fafc"/><text x="1514" y="116" class="lbl" font-size="12.5">payer: approve exact</text><text x="1514" y="133" class="lbl" font-size="12.5">amount + pay 精确授权付款</text>
+    <rect x="1070" y="938" width="400" height="20" rx="4" fill="#f3faf6"/><text x="1270" y="953" class="lbl">owner txs: deposit, limits, pause, withdraw 主人交易</text>
+
+    <rect x="962" y="838" width="46" height="20" rx="4" fill="#f3faf6"/><text x="985" y="853" class="lbl" fill="#2f7d5c" font-size="12.5">pay</text>
+    <rect x="1246" y="824" width="56" height="38" rx="4" fill="#f3faf6"/><text x="1274" y="840" class="lbl" fill="#2f7d5c" font-size="12.5">tUSD8 to</text><text x="1274" y="856" class="lbl" fill="#2f7d5c" font-size="12.5">merchant</text>
+
+    <rect x="520" y="978" width="210" height="20" rx="4" fill="#ffffff"/><text x="625" y="993" class="lbl">explorer reads chain 浏览器读链</text>
+    <rect x="204" y="330" width="60" height="36" rx="4" fill="#ffffff"/><text x="234" y="345" class="lbl" font-size="12.5">view tx</text><text x="234" y="361" class="lbl" font-size="12.5">查看交易</text>
+  </g>
+
+  <!-- legend -->
+  <rect x="40" y="1030" width="1520" height="50" rx="8" fill="#f8fafc" stroke="#e2e8f0"/>
+  <line x1="60" y1="1055" x2="100" y2="1055" stroke="#4b5563" stroke-width="2" marker-end="url(#arr)"/><text x="108" y="1060" class="lg">Browser / API call 浏览器与接口调用</text>
+  <line x1="360" y1="1055" x2="400" y2="1055" stroke="#6b7280" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrW)"/><text x="408" y="1060" class="lg">Wallet-signed on-chain tx 钱包签名的链上交易</text>
+  <line x1="700" y1="1055" x2="740" y2="1055" stroke="#1d4ed8" stroke-width="2" stroke-dasharray="7 5" marker-end="url(#arrA)"/><text x="748" y="1060" class="lg">Backend chain read / simulation 后端读链与模拟</text>
+  <line x1="1080" y1="1055" x2="1120" y2="1055" stroke="#1d4ed8" stroke-width="3" marker-end="url(#arrA)"/><text x="1128" y="1060" class="lg">Agent key tx 代理钥匙交易</text>
+  <line x1="1310" y1="1055" x2="1350" y2="1055" stroke="#2f7d5c" stroke-width="3" marker-end="url(#arrG)"/><text x="1358" y="1060" class="lg">On-chain token flow 链上资金流</text>
+</svg>

@@ -6,6 +6,80 @@ QDay Aevum 测试网上的非托管发票支付，参加 [Aevum Builder Challeng
 
 [Live demo / 在线演示](https://pay.43-167-176-164.sslip.io) · [Demo video / 演示视频](https://youtu.be/MPwTX8sFz2E) · [AI agent payments / AI 代理支付](#agent-payments--ai-代理支付) · [Contract / 合约](https://explorer-test.qday.info/address/0x9805A9D183F908AD1B3dC192B014080240851058) · [Hackathon / 比赛页](https://dorahacks.io/hackathon/qday)
 
+## Architecture / 系统架构
+
+Overall architecture of Aevum Pay: invoice payments and AI agent payments in one picture. The chain is the source of truth; the database is a read model. The agent-specific diagrams and the step-by-step payment flow are further down in [Architecture and one payment, step by step](#architecture-and-one-payment-step-by-step--架构与一笔付款的完整流程).
+
+Aevum Pay 整体架构：发票支付与 AI 代理支付放在同一张图里。链是唯一真相，数据库是读模型。代理支付的专用架构图和逐步流程见下方「架构与一笔付款的完整流程」。
+
+![Aevum Pay overall architecture / Aevum Pay 整体架构](docs/architecture.png)
+
+<details>
+<summary>Mermaid source / Mermaid 源码</summary>
+
+```mermaid
+flowchart LR
+  subgraph U["Users and wallets / 用户与钱包"]
+    direction LR
+    MB["Merchant browser<br/>OKX Wallet / MetaMask<br/>商家浏览器"]
+    PB["Payer browser<br/>OKX Wallet / MetaMask<br/>付款人浏览器"]
+    OB["Vault owner browser<br/>OKX Wallet / MetaMask<br/>金库主人浏览器"]
+  end
+
+  subgraph APP["Aevum Pay application: static frontend served by Spring Boot, behind Caddy / Aevum Pay 应用"]
+    direction TB
+    subgraph FE["Static frontend / 静态前端"]
+      direction LR
+      DASH["Merchant dashboard /<br/>商家后台"]
+      PAY["Pay page /pay/{id} + receipt<br/>付款页 + 收据"]
+      AGP["AI agent page /agent<br/>AI 代理页"]
+    end
+    subgraph BE["Spring Boot backend / Spring Boot 后端"]
+      direction LR
+      INV["Invoice API<br/>发票接口"]
+      AGT["Agent module / AI 代理模块<br/>1 rate limit 限流<br/>2 owner personal_sign authorization 主人签名授权<br/>3 DeepSeek parse, rule-based fallback 解析，规则兜底<br/>4 PolicyChecker, 11 rules 11 条策略检查<br/>5 eth_call simulation 链上模拟<br/>6 agent key sends agentPay 代理钥匙发送"]
+      IDX["Chain indexer<br/>eth_getLogs + confirmations,<br/>reorg rollback, reconciliation<br/>链上索引：确认数、重组回退、对账"]
+      WH["Webhook dispatcher<br/>HMAC-SHA256 signed, retries<br/>Webhook：HMAC 签名、重试"]
+      DB[("Database: Postgres, H2 locally<br/>read model, rebuildable from chain<br/>数据库：读模型")]
+    end
+  end
+
+  subgraph CH["QDay Aevum Testnet, chain 44005 / 测试网"]
+    direction LR
+    AV["AgentVault 0xcB81…4150<br/>+ AgentVaultFactory<br/>代理金库 + 工厂"]
+    IP["InvoicePayment<br/>invoice contract<br/>发票合约"]
+    TK["tUSD8<br/>settlement token<br/>结算代币"]
+  end
+
+  MH["Merchant systems<br/>REST API key calls + webhook endpoint<br/>商家系统：REST 调用 + Webhook 接收"]
+
+  MB --> DASH
+  PB -- "pay link 支付链接" --> PAY
+  OB --> AGP
+  DASH -- "REST" --> INV
+  PAY -- "status 状态" --> INV
+  AGP -- "instruction + owner signature<br/>指令 + 主人签名" --> AGT
+  INV --- DB
+  IDX --- DB
+  AGT --- DB
+  WH --- DB
+  WH -- "signed events 签名事件" --> MH
+
+  MB -. "createInvoice, refund 开票、退款" .-> IP
+  PB -. "approve exact amount + pay<br/>精确授权并付款" .-> IP
+  OB -. "owner txs: deposit, limits,<br/>pause, withdraw 主人交易" .-> AV
+  IDX -. "eth_getLogs" .-> IP
+  IDX -. "eth_getLogs" .-> AV
+  AGT -. "eth_call simulation 模拟" .-> AV
+  AGT == "agentPay, agent key pays gas<br/>代理钥匙签名并付 gas" ==> AV
+  AV == "pay 付款" ==> IP
+  IP == "tUSD8 to merchant<br/>tUSD8 直接给商家" ==> TK
+```
+
+</details>
+
+---
+
 ---
 
 ## English
@@ -182,9 +256,10 @@ Live page / 页面: https://pay.43-167-176-164.sslip.io/agent · Contracts and t
 5. [The 11 policy checks, off-chain and on-chain](#the-11-policy-checks-off-chain-and-on-chain--11-条策略检查链下与链上)
 6. [Security model and threat table](#security-model-and-threat-table--安全模型与威胁对照)
 7. [Rate limits and gas protection](#rate-limits-and-gas-protection--限流与-gas-保护)
-8. [Try it yourself (judges)](#try-it-yourself-judges--评委动手试)
-9. [Tests](#tests--测试)
-10. [Limitations and roadmap](#limitations-and-roadmap--局限与路线图)
+8. [Gas & sustainability roadmap](#gas--sustainability-roadmap--gas-费后续规划)
+9. [Try it yourself (judges)](#try-it-yourself-judges--评委动手试)
+10. [Tests](#tests--测试)
+11. [Limitations and roadmap](#limitations-and-roadmap--局限与路线图)
 
 ### Why: an AI that pays, but cannot run away with the money / 为什么：AI 能付款，却卷不走钱
 
@@ -456,6 +531,19 @@ Example 429 body:
 **现在的 gas 模式。** 一台平台代理钥匙（`AGENT_PRIVATE_KEY`，演示为 `0x337b…cdFA`）为所有金库签 `agentPay` 并支付 tQDAY gas。主人不用为代理付款付 gas，只为自己的主人操作（创建金库、存款、改限额、暂停、提现）付 gas，控制台签名免费。因为钥匙是共享的，脚本可能刷接口消耗代理钥匙的 gas 或 DeepSeek 额度。后端因此加入内存滑动窗口限流（不需要新的基础设施，重启后计数清零）：每个 IP 每分钟 `POST /agent/run` 最多 20 次、只读接口最多 120 次；每个金库每小时真实付款最多 10 次；共享代理钥匙全局每小时最多 60 次；代理钥匙 tQDAY 低于 0.005 时拒绝真实付款。超限返回 HTTP 429 和可读的 JSON 提示，页面用琥珀色提示框显示；限流发生在调用 LLM 和发交易之前。只有真正广播了交易的运行才占用每小时发送窗口的名额。客户端 IP 取 `X-Forwarded-For` 的最后一项（由唯一入口 Caddy 追加），伪造请求头换不了 IP。
 
 **gas 路线图：** 每用户一把代理钥匙（各自充值 gas）、ERC-4337 Paymaster、或每次代理付款从金库扣少量 tUSD8 手续费。
+
+### Gas & sustainability roadmap / Gas 费后续规划
+
+**Today / 现状.** The platform's shared agent key (`AGENT_PRIVATE_KEY`) signs `agentPay` for every vault and pays the gas of every agent payment. On the testnet this gas is free tQDAY from the faucet. On mainnet it would be a real cost for the platform, and a way for someone to burn the platform's funds by spamming payments. Already mitigated today: every agent run needs the vault owner's `personal_sign` authorization, and per-IP, per-vault and global rate limits plus a gas floor cap how many transactions the key sends (see [Rate limits and gas protection](#rate-limits-and-gas-protection--限流与-gas-保护)).
+
+**目前：** 平台共享的代理钥匙（`AGENT_PRIVATE_KEY`）为所有金库签 `agentPay`，并支付每一笔代理付款的 gas。测试网上这些 gas 是水龙头领的免费 tQDAY。到了主网，这会变成平台的真实成本，也可能被人刷单消耗平台资金。目前已有的缓解措施：每次代理执行都需要金库主人的 `personal_sign` 授权；按 IP、按金库、全局的限流以及 gas 余额下限，限制了这把钥匙能发出的交易数量（见「限流与 gas 保护」）。
+
+**Planned, not built yet / 规划中，尚未实现：**
+
+1. **Per-payment service fee (primary plan).** A small service fee, deducted on-chain from the user's AgentVault in tUSD8 for each agent payment, to cover the gas the platform pays. **按笔服务费（首选方案）：** 每笔代理付款时，在链上从用户的 AgentVault 扣少量 tUSD8 服务费，用于覆盖平台垫付的 gas。
+2. **Optional per-user agent keys.** Each user can use their own agent key and fund it with gas themselves. **可选的每用户代理钥匙：** 用户可以使用自己的代理钥匙，并自己充值 gas。
+3. **ERC-4337 paymaster.** A paymaster sponsors the gas and charges the user in a stablecoin. **ERC-4337 Paymaster：** 由 Paymaster 代付 gas，再向用户收取稳定币。
+4. **Mainnet gas budgets.** Gas budget caps and monitoring per vault, so one vault cannot drain the platform's gas. **主网 gas 预算：** 按金库设置 gas 预算上限并监控，避免单个金库耗尽平台的 gas。
 
 ### Try it yourself (judges) / 评委动手试
 
